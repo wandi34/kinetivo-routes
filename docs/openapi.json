@@ -1,0 +1,962 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kinetivo Routes API",
+    "description": "\nDownload API for Kinetivo. Lists published Incyclist video routes and serves\ntheir files (GPX, original Incyclist XML, Ogg Theora video, thumbnail,\nelevation profile).\n\n**Authentication:** every request needs `Authorization: Bearer <token>`.\nTokens are created per device in the admin UI.\n\n**Downloading a route:** fetch `/api/v1/routes/{id}/package`, then download\nevery entry in `files` from its `url`. Downloads support `Range` (single\nrange), `If-Range` and `ETag` (= quoted SHA-256 of the file), so interrupted\ndownloads can resume. Verify each file against `sha256` and `size`. When a\nroute's `revision` grows, its files changed and should be fetched again.\n",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/me": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Check the token",
+        "operationId": "getTokenInfo",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenInfo"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/routes": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "List published routes",
+        "operationId": "listRoutes",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/routes/{route_id}": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Route detail",
+        "operationId": "getRoute",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Route Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/routes/{route_id}/package": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Package manifest: everything the app needs to store a route offline",
+        "operationId": "getPackage",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Route Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageManifest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/routes/{route_id}/files/{role}": {
+      "get": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Download one package file (supports Range, If-Range, ETag)",
+        "operationId": "downloadFile",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Route Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gpx",
+                "xml",
+                "video",
+                "thumbnail",
+                "profile"
+              ],
+              "type": "string",
+              "title": "Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whole file",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "206": {
+            "description": "Partial content"
+          },
+          "304": {
+            "description": "Not modified (If-None-Match)"
+          },
+          "416": {
+            "description": "Range not satisfiable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "head": {
+        "tags": [
+          "routes"
+        ],
+        "summary": "Size, ETag and checksum of a package file without the body",
+        "operationId": "headFile",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "route_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Route Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "gpx",
+                "xml",
+                "video",
+                "thumbnail",
+                "profile"
+              ],
+              "type": "string",
+              "title": "Role"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FileEntry": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "gpx",
+              "xml",
+              "video",
+              "thumbnail",
+              "profile"
+            ],
+            "title": "Role",
+            "description": "gpx, xml (original Incyclist file), video (Ogg Theora), thumbnail (JPEG), profile (PNG)"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Path of the download endpoint, relative to the server root"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "filename",
+          "url",
+          "size",
+          "sha256",
+          "content_type"
+        ],
+        "title": "FileEntry"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InfoText": {
+        "properties": {
+          "distance_m": {
+            "type": "number",
+            "title": "Distance M",
+            "description": "Route distance at which the text is shown"
+          },
+          "texts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Texts",
+            "description": "Text per language code (e.g. de, en); line breaks as \\n"
+          }
+        },
+        "type": "object",
+        "required": [
+          "distance_m",
+          "texts"
+        ],
+        "title": "InfoText"
+      },
+      "License": {
+        "properties": {
+          "license": {
+            "type": "string",
+            "title": "License",
+            "description": "e.g. 'CC BY-NC-SA 4.0'"
+          },
+          "attribution": {
+            "type": "string",
+            "title": "Attribution"
+          },
+          "source_name": {
+            "type": "string",
+            "title": "Source Name"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "license",
+          "attribution",
+          "source_name",
+          "source_url"
+        ],
+        "title": "License"
+      },
+      "PackageManifest": {
+        "properties": {
+          "format": {
+            "type": "string",
+            "const": "kinetivo-route-package",
+            "title": "Format",
+            "default": "kinetivo-route-package"
+          },
+          "format_version": {
+            "type": "integer",
+            "const": 1,
+            "title": "Format Version",
+            "default": 1
+          },
+          "route": {
+            "$ref": "#/components/schemas/RouteDetail"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "total_size": {
+            "type": "integer",
+            "title": "Total Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "route",
+          "files",
+          "total_size"
+        ],
+        "title": "PackageManifest"
+      },
+      "RouteDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Increases when packaged files change; re-download if newer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M",
+            "description": "Computed from the GPX"
+          },
+          "ascent_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ascent M",
+            "description": "Computed from the GPX"
+          },
+          "descent_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descent M"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S",
+            "description": "Video duration"
+          },
+          "license": {
+            "$ref": "#/components/schemas/License"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "package_size": {
+            "type": "integer",
+            "title": "Package Size",
+            "description": "Sum of all package files in bytes"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id",
+            "description": "Incyclist route id from the XML"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "min_ele_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Ele M"
+          },
+          "max_ele_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Ele M"
+          },
+          "start_lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Lat"
+          },
+          "start_lon": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Lon"
+          },
+          "framerate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Framerate",
+            "description": "Frame rate from the Incyclist XML"
+          },
+          "start_frame": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Frame"
+          },
+          "end_frame": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Frame"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoInfo"
+          },
+          "infos": {
+            "items": {
+              "$ref": "#/components/schemas/InfoText"
+            },
+            "type": "array",
+            "title": "Infos"
+          },
+          "profile": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Profile",
+            "description": "Down-sampled elevation profile: [distance_m, elevation_m]"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileEntry"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "updated_at",
+          "title",
+          "name",
+          "country",
+          "distance_m",
+          "ascent_m",
+          "descent_m",
+          "duration_s",
+          "license",
+          "thumbnail_url",
+          "package_size",
+          "source_id",
+          "description",
+          "min_ele_m",
+          "max_ele_m",
+          "start_lat",
+          "start_lon",
+          "framerate",
+          "start_frame",
+          "end_frame",
+          "video",
+          "infos",
+          "profile",
+          "files"
+        ],
+        "title": "RouteDetail"
+      },
+      "RouteList": {
+        "properties": {
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteSummary"
+            },
+            "type": "array",
+            "title": "Routes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "routes"
+        ],
+        "title": "RouteList"
+      },
+      "RouteSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "description": "Increases when packaged files change; re-download if newer"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "distance_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distance M",
+            "description": "Computed from the GPX"
+          },
+          "ascent_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ascent M",
+            "description": "Computed from the GPX"
+          },
+          "descent_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descent M"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S",
+            "description": "Video duration"
+          },
+          "license": {
+            "$ref": "#/components/schemas/License"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "package_size": {
+            "type": "integer",
+            "title": "Package Size",
+            "description": "Sum of all package files in bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "updated_at",
+          "title",
+          "name",
+          "country",
+          "distance_m",
+          "ascent_m",
+          "descent_m",
+          "duration_s",
+          "license",
+          "thumbnail_url",
+          "package_size"
+        ],
+        "title": "RouteSummary"
+      },
+      "TokenInfo": {
+        "properties": {
+          "token_name": {
+            "type": "string",
+            "title": "Token Name"
+          },
+          "api_version": {
+            "type": "string",
+            "const": "1",
+            "title": "Api Version",
+            "default": "1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token_name"
+        ],
+        "title": "TokenInfo"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VideoInfo": {
+        "properties": {
+          "codec": {
+            "type": "string",
+            "const": "theora",
+            "title": "Codec",
+            "default": "theora"
+          },
+          "container": {
+            "type": "string",
+            "const": "ogg",
+            "title": "Container",
+            "default": "ogg"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "source_codec": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Codec",
+            "description": "Codec of the original upload, for information"
+          }
+        },
+        "type": "object",
+        "required": [
+          "width",
+          "height",
+          "fps",
+          "duration_s",
+          "source_codec"
+        ],
+        "title": "VideoInfo"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Per-device token from the admin UI (krt_...)",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

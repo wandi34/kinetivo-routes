@@ -1,0 +1,56 @@
+# Example only, not used by this repository. Shows the parts of an existing
+# Traefik (v3) setup that matter for the Kinetivo route server.
+#
+# --- static configuration (traefik.yml) ------------------------------------
+# entryPoints:
+#   web:
+#     address: ":80"
+#     http:
+#       redirections:
+#         entryPoint: { to: websecure, scheme: https }
+#   websecure:
+#     address: ":443"
+#     transport:
+#       respondingTimeouts:
+#         # Default is 60s. The admin UI uploads in ~10 s chunks, so the
+#         # default is enough. Raise it only if you upload with other tools
+#         # that send whole multi-GB files in one request:
+#         # readTimeout: 0s        # 0 = no limit
+#         readTimeout: 60s
+# providers:
+#   docker:
+#     exposedByDefault: false
+#     network: proxy
+#   file:
+#     directory: /etc/traefik/dynamic   # e.g. certbot certificates
+# certificatesResolvers:
+#   letsencrypt:
+#     acme:
+#       email: admin@example.org
+#       storage: /letsencrypt/acme.json
+#       tlsChallenge: {}
+#
+# --- dynamic configuration (only if certbot writes the certificates) --------
+# tls:
+#   certificates:
+#     - certFile: /etc/letsencrypt/live/routes.example.org/fullchain.pem
+#       keyFile: /etc/letsencrypt/live/routes.example.org/privkey.pem
+#
+# Then remove the tls.certresolver label in compose.traefik.yaml.
+#
+# --- optional middlewares ---------------------------------------------------
+# The app sets HSTS, CSP and the other security headers itself. If you want
+# Traefik to add them too (harmless duplicates), for example:
+# http:
+#   middlewares:
+#     secure-headers:
+#       headers:
+#         stsSeconds: 31536000
+#         stsIncludeSubdomains: true
+#         contentTypeNosniff: true
+#         frameDeny: true
+# and add to compose.traefik.yaml:
+#   - "traefik.http.routers.kinetivo-routes.middlewares=secure-headers@file"
+#
+# Do NOT add a buffering middleware with a small maxRequestBodyBytes: upload
+# chunks are up to 32 MiB (64 MiB hard limit in the app, KR_MAX_CHUNK_BYTES).
