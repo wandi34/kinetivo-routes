@@ -43,7 +43,7 @@ class Settings:
     login_max_failures_ip: int = 20
     login_window_seconds: int = 900
     lockout_seconds: int = 900
-    transcode_quality: int = 7
+    transcode_quality: int = 5
     transcode_gop: int = 30
     transcode_max_height: int = 720
     transcode_threads: int = 0
@@ -78,7 +78,7 @@ class Settings:
             session_hours=_int(e.get("KR_SESSION_HOURS"), 12),
             max_upload_bytes=_int(e.get("KR_MAX_UPLOAD_BYTES"), 50 * 1024**3),
             max_chunk_bytes=_int(e.get("KR_MAX_CHUNK_BYTES"), 64 * 1024**2),
-            transcode_quality=_int(e.get("KR_TRANSCODE_QUALITY"), 7),
+            transcode_quality=_int(e.get("KR_TRANSCODE_QUALITY"), 5),
             transcode_gop=_int(e.get("KR_TRANSCODE_GOP"), 30),
             transcode_max_height=_int(e.get("KR_TRANSCODE_MAX_HEIGHT"), 720),
             transcode_threads=_int(e.get("KR_TRANSCODE_THREADS"), 0),

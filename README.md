@@ -80,7 +80,7 @@ wichtigsten:
 | `KR_TRUSTED_PROXIES` | IPs/Netze, deren `X-Forwarded-*`-Header gelten (Subnetz des Traefik-Netzes) |
 | `KR_COOKIE_SECURE` | `true` (Standard). Nur für lokale Tests über HTTP `false` |
 | `KR_MAX_UPLOAD_BYTES` | Höchstgröße einer Datei, Standard 50 GiB |
-| `KR_TRANSCODE_QUALITY` | Theora-Qualität 0–10, Standard 7 |
+| `KR_TRANSCODE_QUALITY` | Theora-Qualität 0–10, Standard 5 (siehe „Transkodierung“) |
 | `KR_TRANSCODE_GOP` | Abstand der Schlüsselbilder in Frames, Standard 30 (1 s bei 30 fps, gut zum Springen) |
 | `KR_TRANSCODE_MAX_HEIGHT` | größere Videos werden auf diese Höhe verkleinert, Standard 720 |
 
@@ -148,6 +148,21 @@ Fehler erscheinen direkt. Danach übernimmt der Worker:
    Fortschritt in Prozent auf der Streckenseite. „Transkodierung neu starten“
    bricht eine laufende ab und beginnt neu (z. B. nach geänderten
    `KR_TRANSCODE_*`).
+
+**Qualität und Größe:** Theora ist deutlich weniger effizient als H.264
+oder AV1; die Theora-Datei ist größer als das Original. Gemessen mit „Le petit
+Menglonnais“ (AV1, 1280×720, 30 fps, 29:43 min, Original 735 MB):
+
+| `KR_TRANSCODE_QUALITY` | Größe (ganze Strecke) | Bitrate | SSIM (30-s-Ausschnitt) |
+|---|---|---|---|
+| 7 | 3,6 GiB | 17,4 Mbit/s | 0,984 |
+| 5 (Standard) | 2,1 GiB | 10,3 Mbit/s | 0,966 |
+| 4 | ca. 1,6 GiB (hochgerechnet) | – | 0,955 |
+
+Im Ausschnitt waren 4 und 7 bei 100 % kaum zu unterscheiden. Die
+Kodierung läuft etwa in Echtzeit pro CPU-Kern (libtheora nutzt nur einen
+Kern; AV1-Dekodierung kommt dazu): auf 2 CPUs rund 28 Minuten für die
+30-Minuten-Strecke.
 
 **Kennzahlen:** Distanz, Anstieg, Abstieg und Höhen werden aus der GPX
 berechnet, nicht aus den Infotexten (die oft falsch sind: bei „Le petit
