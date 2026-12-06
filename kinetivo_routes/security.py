@@ -228,7 +228,7 @@ def _in(nets, ip: str) -> bool:
 
 class ProxyHeadersMiddleware:
     """Honour X-Forwarded-Proto/-For only when the direct peer is a trusted
-    proxy. The client address is the right-most untrusted hop."""
+    proxy."""
 
     def __init__(self, app, trusted):
         self.app = app
@@ -244,12 +244,17 @@ class ProxyHeadersMiddleware:
                     scope["scheme"] = proto
                 xff = headers.get(b"x-forwarded-for", b"").decode("latin-1")
                 hops = [h.strip() for h in xff.split(",") if h.strip()]
+                client_ip = None
                 for hop in reversed(hops):
-                    if not _in(self.trusted, hop):
-                        try:
-                            ipaddress.ip_address(hop)
-                        except ValueError:
-                            break
-                        scope["client"] = (hop, 0)
+                    try:
+                        ipaddress.ip_address(hop)
+                    except ValueError:
                         break
+                    client_ip = hop
+                    if not _in(self.trusted, hop):
+                        break
+                # The right-most untrusted hop, or the left-most one if every
+                # hop is trusted (e.g. a client on the proxy's own network).
+                if client_ip:
+                    scope["client"] = (client_ip, 0)
         await self.app(scope, receive, send)

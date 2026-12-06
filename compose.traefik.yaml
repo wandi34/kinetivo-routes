@@ -6,6 +6,9 @@ services:
     networks:
       - default
       - proxy
+    environment:
+      # Subnet of the Traefik network; only these peers may set X-Forwarded-*.
+      KR_TRUSTED_PROXIES: ${KR_TRUSTED_PROXIES:?set KR_TRUSTED_PROXIES in .env (subnet of the Traefik network)}
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=${KR_TRAEFIK_NETWORK:-proxy}"

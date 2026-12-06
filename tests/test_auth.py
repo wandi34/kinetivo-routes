@@ -200,3 +200,11 @@ def test_proxy_headers_only_from_trusted_proxy():
     assert seen == {"scheme": "https", "client": "9.9.9.9"}
     asyncio.run(mw({"type": "http", "scheme": "http", "client": ("8.8.8.8", 1), "headers": hdrs}, None, None))
     assert seen == {"scheme": "http", "client": "8.8.8.8"}
+    # client inside the proxy network (e.g. Docker gateway): left-most hop
+    hdrs = [(b"x-forwarded-for", b"172.18.0.1")]
+    asyncio.run(mw({"type": "http", "scheme": "http", "client": ("172.18.0.2", 1), "headers": hdrs}, None, None))
+    assert seen["client"] == "172.18.0.1"
+    # spoofed garbage left of a valid hop is ignored
+    hdrs = [(b"x-forwarded-for", b"evil, 5.6.7.8")]
+    asyncio.run(mw({"type": "http", "scheme": "http", "client": ("172.18.0.2", 1), "headers": hdrs}, None, None))
+    assert seen["client"] == "5.6.7.8"
