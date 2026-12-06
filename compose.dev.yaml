@@ -1,0 +1,8 @@
+# Local development: app on http://127.0.0.1:${KR_DEV_PORT:-8000}, no TLS.
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+services:
+  web:
+    ports:
+      - "127.0.0.1:${KR_DEV_PORT:-8000}:8000"
+    environment:
+      KR_COOKIE_SECURE: "false"

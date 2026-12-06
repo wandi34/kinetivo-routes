@@ -1,0 +1,24 @@
+# Production behind an existing Traefik (v2 or v3) that terminates TLS.
+#   COMPOSE_FILE=compose.yaml:compose.traefik.yaml   (in .env)
+# Traefik must be attached to the external network ${KR_TRAEFIK_NETWORK}.
+services:
+  web:
+    networks:
+      - default
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${KR_TRAEFIK_NETWORK:-proxy}"
+      - "traefik.http.routers.kinetivo-routes.rule=Host(`${KR_DOMAIN:?set KR_DOMAIN in .env}`)"
+      - "traefik.http.routers.kinetivo-routes.entrypoints=${KR_TRAEFIK_ENTRYPOINT:-websecure}"
+      - "traefik.http.routers.kinetivo-routes.tls=true"
+      # Remove this line if Traefik loads certbot certificates from files
+      # (file provider) instead of using an ACME certificate resolver.
+      - "traefik.http.routers.kinetivo-routes.tls.certresolver=${KR_TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.services.kinetivo-routes.loadbalancer.server.port=8000"
+      - "traefik.http.services.kinetivo-routes.loadbalancer.server.scheme=http"
+
+networks:
+  proxy:
+    name: ${KR_TRAEFIK_NETWORK:-proxy}
+    external: true

@@ -1,0 +1,46 @@
+# Kinetivo route server. Without overrides nothing is published on the host;
+# use compose.dev.yaml (local port) or compose.traefik.yaml (production).
+name: kinetivo-routes
+
+x-app: &app
+  image: kinetivo-routes:${KR_IMAGE_TAG:-latest}
+  build:
+    context: .
+    target: base
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    KR_DATA_DIR: /data
+  volumes:
+    - data:/data
+    - ${KR_IMPORT_DIR:-./import}:/import:ro
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  web:
+    <<: *app
+    command: ["serve", "--host", "0.0.0.0", "--port", "8000"]
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    # The worker only talks to the shared volume; it needs no network.
+    network_mode: none
+    healthcheck:
+      disable: true
+    stop_grace_period: 30s
+
+volumes:
+  data:
