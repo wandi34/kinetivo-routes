@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Bestätigungscode – Kinetivo Strecken{% endblock %}
+{% block content %}
+<section class="narrow">
+<h1>Bestätigungscode</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<p>Bitte den sechsstelligen Code aus der Authenticator-App eingeben.</p>
+<form method="post" action="/admin/login/totp">
+  <input type="hidden" name="csrf_token" value="{{ pending_csrf }}">
+  <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" required maxlength="12" autofocus></label>
+  <button type="submit">Bestätigen</button>
+</form>
+</section>
+{% endblock %}

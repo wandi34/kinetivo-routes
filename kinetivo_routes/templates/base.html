@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Kinetivo Strecken{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="/admin">Kinetivo Strecken</a>
+  {% if session and not session.mfa_pending %}
+  <nav>
+    <a href="/admin">Strecken</a>
+    <a href="/admin/routes/new">Neue Strecke</a>
+    <a href="/admin/tokens">Geräte-Tokens</a>
+    <a href="/admin/account">Konto</a>
+    <form method="post" action="/admin/logout" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="link">Abmelden ({{ session.username }})</button>
+    </form>
+  </nav>
+  {% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

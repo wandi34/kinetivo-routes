@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Neue Strecke – Kinetivo Strecken{% endblock %}
+{% block content %}
+<h1>Neue Strecke hochladen</h1>
+<p>Eine Incyclist-Strecke besteht aus einer XML-Datei (<code>&lt;gpx-import&gt;</code>), der GPX-Datei und dem Video.
+Die Dateien werden in Teilstücken übertragen. Bricht die Verbindung ab, einfach dieselben Dateien erneut wählen und
+wieder auf „Hochladen“ klicken: Der Upload setzt dort fort, wo er stehen geblieben ist.</p>
+
+<form id="upload-form" data-csrf="{{ csrf_token }}" data-chunk="{{ chunk }}" data-max="{{ max_upload }}">
+  <fieldset>
+    <legend>Quelle</legend>
+    <label class="radio"><input type="radio" name="mode" value="files" checked> Einzelne Dateien</label>
+    <label class="radio"><input type="radio" name="mode" value="zip"> ZIP-Archiv des Incyclist-Ordners</label>
+  </fieldset>
+  <fieldset data-mode="files">
+    <label>XML-Datei <input type="file" name="xml" accept=".xml"></label>
+    <label>GPX-Datei <input type="file" name="gpx" accept=".gpx"></label>
+    <label>Video <input type="file" name="video" accept="{{ video_exts }}"></label>
+  </fieldset>
+  <fieldset data-mode="zip" hidden>
+    <label>ZIP-Archiv <input type="file" name="zip" accept=".zip"></label>
+  </fieldset>
+  <p class="hint">Maximale Dateigröße: {{ max_upload | bytes }}.</p>
+  <button type="submit" id="upload-button">Hochladen</button>
+</form>
+<div id="upload-progress"></div>
+<p id="upload-error" class="error" hidden></p>
+<script src="/static/upload.js"></script>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ route.title }} – Kinetivo Strecken{% endblock %}
+{% block content %}
+<h1>{{ route.title }}</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if saved %}<p class="ok">Gespeichert.</p>{% endif %}
+
+<section id="status-box" data-route="{{ route.id }}" data-status="{{ route.status }}">
+  <p>Status: <span class="status status-{{ route.status }}" id="status-label">{{ status_labels.get(route.status, route.status) }}</span>
+    <span id="status-progress"></span>
+    {% if route.status_message %}<br><small id="status-message">{{ route.status_message }}</small>{% endif %}</p>
+  <progress id="status-bar" max="1" value="0" hidden></progress>
+</section>
+
+<div class="actions">
+  {% if route.published %}
+  <form method="post" action="/admin/routes/{{ route.id }}/publish" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="publish" value="0">
+    <button type="submit">Veröffentlichung zurückziehen</button>
+  </form>
+  {% else %}
+  <form method="post" action="/admin/routes/{{ route.id }}/publish" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="publish" value="1">
+    <button type="submit" {% if route.status != "ready" %}disabled title="Erst nach der Transkodierung möglich"{% endif %}>Veröffentlichen</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/admin/routes/{{ route.id }}/transcode" class="inline">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" {% if "original" not in files %}disabled{% endif %}>Transkodierung neu starten</button>
+  </form>
+  <a class="button danger" href="/admin/routes/{{ route.id }}/delete">Löschen …</a>
+</div>
+
+<div class="cols">
+<section>
+<h2>Kennzahlen (aus GPX und Video berechnet)</h2>
+<dl class="facts">
+  <dt>Distanz</dt><dd>{{ route.distance_m | km }}</dd>
+  <dt>Anstieg / Abstieg</dt><dd>{{ route.ascent_m | m }} / {{ route.descent_m | m }}</dd>
+  <dt>Höhe min./max.</dt><dd>{{ route.min_ele_m | m }} / {{ route.max_ele_m | m }}</dd>
+  <dt>Videodauer</dt><dd>{{ route.video_duration_s | dur }}</dd>
+  <dt>Video (Original)</dt><dd>{% if route.video_codec %}{{ route.video_codec }}, {{ route.video_width }}×{{ route.video_height }}, {{ route.framerate }} fps{% else %}–{% endif %}</dd>
+  <dt>GPX-Punkte</dt><dd>{{ route.point_count }}</dd>
+  <dt>Incyclist-ID</dt><dd><code>{{ route.source_id or "–" }}</code></dd>
+  <dt>Revision</dt><dd>{{ route.revision }}</dd>
+  <dt>Angelegt / geändert</dt><dd>{{ route.created_at | time }} / {{ route.updated_at | time }}</dd>
+</dl>
+{% if "thumbnail" in files %}<img class="preview" src="/admin/routes/{{ route.id }}/files/thumbnail" alt="Vorschaubild">{% endif %}
+{% if "profile" in files %}<img class="preview" src="/admin/routes/{{ route.id }}/files/profile" alt="Höhenprofil">{% endif %}
+<h2>Dateien</h2>
+<table>
+<thead><tr><th>Rolle</th><th>Datei</th><th>Größe</th><th>SHA-256</th></tr></thead>
+<tbody>
+{% for role, f in files.items() %}
+<tr><td>{{ role }}</td><td><a href="/admin/routes/{{ route.id }}/files/{{ role }}">{{ f.filename }}</a></td><td>{{ f.size | bytes }}</td><td><code class="hash">{{ f.sha256[:16] }}…</code></td></tr>
+{% endfor %}
+</tbody>
+</table>
+<h2>Aufträge</h2>
+<table>
+<thead><tr><th>Art</th><th>Status</th><th>Fortschritt</th><th>Meldung</th><th>Start</th></tr></thead>
+<tbody>
+{% for j in jobs %}
+<tr><td>{{ j.kind }}</td><td>{{ j.status }}</td><td>{{ (j.progress * 100) | round | int }} %</td><td>{{ j.message }}</td><td>{{ j.started_at | time }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Metadaten bearbeiten</h2>
+<form method="post" action="/admin/routes/{{ route.id }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Titel <input name="title" value="{{ route.title }}" required maxlength="200"></label>
+  <label>Land (ISO-Code) <input name="country" value="{{ route.country or '' }}" maxlength="2" pattern="[A-Za-z]{2}"></label>
+  <label>Beschreibung <textarea name="description" rows="3" maxlength="5000">{{ route.description }}</textarea></label>
+  <label>Lizenz <input name="license" value="{{ route.license }}" maxlength="100" placeholder="z. B. CC BY-NC-SA 4.0"></label>
+  <label>Namensnennung <textarea name="attribution" rows="3" maxlength="2000">{{ route.attribution }}</textarea></label>
+  <label>Quelle (Name) <input name="source_name" value="{{ route.source_name }}" maxlength="200"></label>
+  <label>Quelle (URL) <input name="source_url" value="{{ route.source_url }}" maxlength="500" type="url"></label>
+  <label>Infotexte <small>(eine Zeile pro Text: <code>Distanz in m | de: Text | en: Text</code>, Zeilenumbruch als <code>\n</code>)</small>
+    <textarea name="infos" rows="10" maxlength="50000" class="mono">{{ infos_text }}</textarea></label>
+  <button type="submit">Speichern</button>
+</form>
+</section>
+</div>
+<script src="/static/status.js"></script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Anmelden – Kinetivo Strecken{% endblock %}
+{% block content %}
+<section class="narrow">
+<h1>Anmelden</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/admin/login">
+  <input type="hidden" name="csrf_token" value="{{ login_csrf }}">
+  <label>Benutzername <input name="username" autocomplete="username" required maxlength="64" autofocus></label>
+  <label>Passwort <input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+  <button type="submit">Anmelden</button>
+</form>
+</section>
+{% endblock %}

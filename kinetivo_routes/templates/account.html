@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Konto – Kinetivo Strecken{% endblock %}
+{% block content %}
+<h1>Konto: {{ user.username }}</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if msg %}<p class="ok">{{ msg }}</p>{% endif %}
+<div class="cols">
+<section>
+<h2>Passwort ändern</h2>
+<p class="hint">Danach werden alle Sitzungen beendet.</p>
+<form method="post" action="/admin/account/password">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Aktuelles Passwort <input name="current" type="password" autocomplete="current-password" required></label>
+  <label>Neues Passwort (mind. 12 Zeichen) <input name="new" type="password" autocomplete="new-password" minlength="12" required></label>
+  <label>Neues Passwort wiederholen <input name="repeat" type="password" autocomplete="new-password" minlength="12" required></label>
+  <button type="submit">Passwort ändern</button>
+</form>
+</section>
+<section>
+<h2>Zwei-Faktor-Anmeldung (TOTP)</h2>
+{% if user.totp_enabled %}
+<p class="ok">Aktiv.</p>
+<form method="post" action="/admin/account/totp/disable">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+  <label>Aktueller Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="12"></label>
+  <button type="submit" class="danger">Deaktivieren</button>
+</form>
+{% elif totp_secret %}
+<p>Den QR-Code mit einer Authenticator-App scannen (oder den Schlüssel eintippen) und den angezeigten Code bestätigen.</p>
+<img class="qr" src="{{ totp_qr }}" alt="QR-Code für die Authenticator-App">
+<p><code>{{ totp_secret }}</code></p>
+<form method="post" action="/admin/account/totp/confirm">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Code <input name="code" inputmode="numeric" autocomplete="one-time-code" required maxlength="12"></label>
+  <button type="submit">Aktivieren</button>
+</form>
+{% else %}
+<p>Nicht aktiv. Empfohlen, sobald der Server aus dem Internet erreichbar ist.</p>
+<form method="post" action="/admin/account/totp/start">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <button type="submit">Einrichten</button>
+</form>
+{% endif %}
+</section>
+</div>
+{% endblock %}

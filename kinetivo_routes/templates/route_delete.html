@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Strecke löschen</h1>
+<p>Soll die Strecke <strong>{{ route.title }}</strong> mit allen Dateien (Original, Theora-Video, GPX, XML, Vorschaubilder) endgültig gelöscht werden?
+{% if route.published %}Sie ist veröffentlicht; Geräte können sie danach nicht mehr laden.{% endif %}</p>
+<form method="post" action="/admin/routes/{{ route.id }}/delete">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label class="radio"><input type="checkbox" name="confirm" value="yes" required> Ja, endgültig löschen</label>
+  <button type="submit" class="danger">Löschen</button>
+  <a href="/admin/routes/{{ route.id }}">Abbrechen</a>
+</form>
+{% endblock %}

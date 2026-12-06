@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Strecken</h1>
+<p><a class="button" href="/admin/routes/new">Neue Strecke hochladen</a></p>
+{% if not routes %}
+<p>Noch keine Strecken vorhanden.</p>
+{% else %}
+<table>
+<thead><tr><th></th><th>Titel</th><th>Land</th><th>Distanz</th><th>Anstieg</th><th>Dauer</th><th>Status</th><th>Veröffentlicht</th></tr></thead>
+<tbody>
+{% for r in routes %}
+<tr>
+  <td>{% if r.status in ("transcoding", "ready") %}<img class="thumb" src="/admin/routes/{{ r.id }}/files/thumbnail" alt="">{% endif %}</td>
+  <td><a href="/admin/routes/{{ r.id }}">{{ r.title }}</a><br><small>{{ r.name }}</small></td>
+  <td>{{ r.country or "–" }}</td>
+  <td>{{ r.distance_m | km }}</td>
+  <td>{{ r.ascent_m | m }}</td>
+  <td>{{ r.video_duration_s | dur }}</td>
+  <td><span class="status status-{{ r.status }}">{{ status_labels.get(r.status, r.status) }}{% if r.progress is not none %} ({{ (r.progress * 100) | round | int }} %){% endif %}</span></td>
+  <td>{{ "ja" if r.published else "nein" }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+{% endblock %}

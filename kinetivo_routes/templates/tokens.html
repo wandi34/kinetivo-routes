@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Geräte-Tokens – Kinetivo Strecken{% endblock %}
+{% block content %}
+<h1>Geräte-Tokens</h1>
+<p>Jedes Gerät mit der Kinetivo-App bekommt ein eigenes Token für die Download-API. Gespeichert wird nur ein Hash;
+das Token selbst wird genau einmal angezeigt.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if new_token %}
+<div class="token-box">
+  <p>Neues Token für <strong>{{ new_name }}</strong>. Jetzt kopieren, es wird nicht noch einmal angezeigt:</p>
+  <p><code class="token">{{ new_token }}</code></p>
+</div>
+{% endif %}
+<form method="post" action="/admin/tokens" class="row">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <label>Gerätename <input name="name" required maxlength="100" placeholder="z. B. Wohnzimmer-PC"></label>
+  <button type="submit">Token erstellen</button>
+</form>
+<table>
+<thead><tr><th>Name</th><th>Präfix</th><th>Erstellt</th><th>Zuletzt benutzt</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for t in tokens %}
+<tr>
+  <td>{{ t.name }}</td><td><code>{{ t.prefix }}…</code></td><td>{{ t.created_at | time }}</td><td>{{ t.last_used_at | time }}</td>
+  <td>{{ "widerrufen " ~ (t.revoked_at | time) if t.revoked_at else "aktiv" }}</td>
+  <td>{% if not t.revoked_at %}
+    <form method="post" action="/admin/tokens/{{ t.id }}/revoke" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="danger">Widerrufen</button>
+    </form>{% endif %}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p><a href="/admin/api">OpenAPI-Beschreibung der Download-API (JSON)</a></p>
+{% endblock %}
