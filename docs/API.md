@@ -53,8 +53,10 @@ Ohne gültiges Token antwortet jeder Endpunkt mit `401` und
 | `GET /api/v1/routes/{id}/files/{role}` | Dateiinhalt; `Range`, `If-Range`, `If-None-Match` |
 | `HEAD /api/v1/routes/{id}/files/{role}` | nur Header (`Content-Length`, `ETag`, `X-Content-SHA256`) |
 
-Nur veröffentlichte Strecken mit fertiger Transkodierung sind sichtbar; alles
-andere ist `404`.
+Nur veröffentlichte Strecken mit fertigem Theora-Video sind sichtbar; alles
+andere ist `404`. Läuft für eine veröffentlichte Strecke eine neue
+Transkodierung, bleibt das bisherige Video abrufbar, bis das neue es ersetzt
+(dann steigt `revision`).
 
 ### Dateien (`role`)
 

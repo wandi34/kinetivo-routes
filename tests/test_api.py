@@ -50,12 +50,14 @@ def test_admin_session_is_not_an_api_token(admin, ready_route):
     assert admin.get("/api/v1/routes").status_code == 401
 
 
-def test_list_only_published_and_ready(client, ctx, token, ready_route):
+def test_list_only_published_with_video(client, ctx, token, ready_route):
     other = create_route(ctx, XML.encode(), "b.xml", GPX.encode(), {"source": "path", "path": "/x", "filename": "x.mp4"})
     r = client.get("/api/v1/routes", headers=auth(token))
     ids = [x["id"] for x in r.json()["routes"]]
     assert ids == [ready_route]
     assert client.get(f"/api/v1/routes/{other}", headers=auth(token)).status_code == 404
+    ctx.db.run("UPDATE routes SET status = 'transcoding' WHERE id = ?", (ready_route,))
+    assert client.get("/api/v1/routes", headers=auth(token)).json()["routes"][0]["id"] == ready_route
     ctx.db.run("UPDATE routes SET published = 0 WHERE id = ?", (ready_route,))
     assert client.get("/api/v1/routes", headers=auth(token)).json()["routes"] == []
     assert client.get(f"/api/v1/routes/{ready_route}/files/video", headers=auth(token)).status_code == 404

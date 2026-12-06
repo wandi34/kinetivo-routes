@@ -123,8 +123,14 @@ def _files(ctx, route_id: str) -> list[FileEntry]:
     return out
 
 
+# Published routes stay available while a new transcode runs: the previous
+# Theora file is served until the new one replaces it (revision then grows).
+_VISIBLE = ("published = 1 AND EXISTS (SELECT 1 FROM route_files f"
+            " WHERE f.route_id = routes.id AND f.role = 'video')")
+
+
 def _published(ctx, route_id: str):
-    row = ctx.db.one("SELECT * FROM routes WHERE id = ? AND published = 1 AND status = 'ready'", (route_id,))
+    row = ctx.db.one(f"SELECT * FROM routes WHERE id = ? AND {_VISIBLE}", (route_id,))
     if row is None:
         raise HTTPException(404, "Route not found.")
     return row
@@ -174,7 +180,7 @@ def me(token=Depends(require_token)):
 @router.get("/routes", response_model=RouteList, operation_id="listRoutes", summary="List published routes")
 def list_routes(request: Request):
     ctx = ctx_of(request)
-    rows = ctx.db.all("SELECT * FROM routes WHERE published = 1 AND status = 'ready' ORDER BY title COLLATE NOCASE")
+    rows = ctx.db.all(f"SELECT * FROM routes WHERE {_VISIBLE} ORDER BY title COLLATE NOCASE")
     return RouteList(routes=[RouteSummary(**_summary_fields(r, _files(ctx, r["id"]))) for r in rows])
 
 
